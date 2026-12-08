@@ -22,8 +22,8 @@ if you don't want to check out the repository.
 
 | Service | Description | Requires time | Can return URL | References |
 | ------- | ----------- | ------------- | -------------- | ---------- |
-| [check_gaia](#check_gaia-look-for-matches-in-gaia-currently-dr3) | check for matches in [Gaia](https://gaia.ari.uni-heidelberg.de/singlesource.html) | Yes | Yes | [Gaia Collaboration et al. 2023, A&A, 674, 1](https://ui.adsabs.harvard.edu/abs/2023A%26A...674A...1G/abstract) |
-| [check_simbad](#check_simbad-look-for-matches-in-simbad) | check for matches in [Simbad](https://simbad.u-strasbg.fr/simbad/sim-id) | Yes | Yes | [Wenger et al. 2000, A&AS, 143, 9](https://ui.adsabs.harvard.edu/abs/2000A%26AS..143....9W/abstract) |    
+| [check_gaia](#check_gaia-look-for-matches-in-gaia-currently-dr4) | check for matches in [Gaia](https://gaia.ari.uni-heidelberg.de/singlesource.html) | Yes | Yes | [Gaia Collaboration et al. 2026, A&A, in press](https://scixplorer.org/abs/2026arXiv261206191G/abstract) |
+| [check_simbad](#check_simbad-look-for-matches-in-simbad) | check for matches in [Simbad](https://simbad.cfa.harvard.edu/simbad/sim-id) | Yes | Yes | [Wenger et al. 2000, A&AS, 143, 9](https://ui.adsabs.harvard.edu/abs/2000A%26AS..143....9W/abstract) |    
 | [check_pulsarscraper](#check_pulsarscraper-search-for-pulsars-in-atnf-or-unpublished-catalogs) | check for matches in [pulsar survey scraper](https://pulsar.cgca-hub.org) | No | No | [Kaplan 2022, ASCL, 2210.001](https://ui.adsabs.harvard.edu/abs/2022ascl.soft10001K/abstract) |    
 | [check_atnf](#check_atnf-search-for-pulsars-in-atnf-catalog) | check for matches in [ATNF pulsar catalog](https://www.atnf.csiro.au/research/pulsar/psrcat/) | Yes | No | [Pitkin 2018, JOSS, 3, 538](https://ui.adsabs.harvard.edu/abs/2018JOSS....3..538P/abstract) [Manchester et al. 2005, AJ, 129, 1993](https://ui.adsabs.harvard.edu/abs/2005AJ....129.1993M/abstract) |      
 | [check_planets](#check_planets-look-for-solar-system-planets) | check for solar system planets using astropy | Yes | No | |
@@ -78,14 +78,14 @@ optional arguments:
 Note `-r/--ra` vs `--radius`.
 
 ---
-## `check_gaia`: look for matches in Gaia (currently DR3)
+## `check_gaia`: look for matches in Gaia (currently DR4)
 ### Search for a single source, with position corrected to a given time:
 ```
 check_gaia -c "11h05m21.52536s,+43d31m34.9932s" -t "2023-12-21 21:07:40" --radius=45 -vv
 DEBUG   : Input time is '2023-12-21 21:07:40.000'
 INFO    : For source at '11h05m21.53s, +43d31m35.0s' = '166.340d, +43.526d', found 2 Gaia matches within 45.0 arcsec
-VAST J1105.3+4332	Gaia DR3 778947608243864320:  6.3 arcsec
-VAST J1105.3+4332	Gaia DR3 778947814402602752: 37.5 arcsec
+VAST J1105.3+4332	Gaia DR4 778947608243864320:  6.3 arcsec
+VAST J1105.3+4332	Gaia DR4 778947814402602752: 37.5 arcsec
 ```
 
 ### Return URL for full source details:
