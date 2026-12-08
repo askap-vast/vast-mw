@@ -22,12 +22,16 @@ import argparse
 logformat = "<level>{level: <8}</level>: <level>{message}</level>"
 log.add(sys.stderr, format=logformat, level="WARNING")
 
-Gaia.MAIN_GAIA_TABLE = "gaiadr3.gaia_source"
+# Gaia.MAIN_GAIA_TABLE = "gaiadr3.gaia_source"
+Gaia.MAIN_GAIA_TABLE = "gaiadr4.gaia_source"
 _scraper_url = "https://pulsar.cgca-hub.org/api"
-_simbad_url = "https://simbad.u-strasbg.fr/simbad/sim-id"
+# use the mirror server as the CDS one seems to be down
+# _simbad_url = "https://simbad.u-strasbg.fr/simbad/sim-id"
+_simbad_url = "https://simbad.cfa.harvard.edu/simbad/sim-id"
 _gaia_url = "https://gaia.ari.uni-heidelberg.de/singlesource.html"
 _vizier_url = "https://vizier.cds.unistra.fr/viz-bin/VizieR-5"
-cSimbad = Simbad()
+# use the mirror server as the CDS one seems to be down
+cSimbad = Simbad(simbad_server="simbad.harvard.edu")
 cSimbad.add_votable_fields("pmra", "pmdec")
 
 
@@ -44,11 +48,12 @@ services = {
     "WISEAGN": ["check_wiseagn", "vizier_url"],
     "Large Quasar Astrometric Catalog": ["check_lqac", "vizier_url"],
     "SDSS Quasar": ["check_sdssqso", "vizier_url"],
-    "VLASS": ["check_vlass", "vizier_url"]
+    "VLASS": ["check_vlass", "vizier_url"],
 }
 
+
 def table_to_dict(table: Table) -> Dict:
-    '''Convert an astropy Table to a dictionary of lists
+    """Convert an astropy Table to a dictionary of lists
     Parameters
     ----------
     table : Table
@@ -57,20 +62,25 @@ def table_to_dict(table: Table) -> Dict:
     -------
     dict
         Dictionary of lists
-    '''
+    """
     out = {}
     for row in table:
-        #Select first column as key
+        # Select first column as key
         key_column = table.colnames[0]
         key = row[key_column]
         # Create a dict of all columns except the key column and replace obs_coords with coords
-        row_dict = {("coords" if col == "obs_coords" else col): row[col] for col in table.colnames if col != key_column}
+        row_dict = {
+            ("coords" if col == "obs_coords" else col): row[col]
+            for col in table.colnames
+            if col != key_column
+        }
         out[key] = row_dict
     return out
 
-#Function to parse output and create a ds9 region file
-def create_regfile(results, radius,filename):
-    '''Function to create a ds9 region file from the results of a catalog check. 
+
+# Function to parse output and create a ds9 region file
+def create_regfile(results, radius, filename):
+    """Function to create a ds9 region file from the results of a catalog check.
     Parameters
     ----------
     results : dict
@@ -82,19 +92,23 @@ def create_regfile(results, radius,filename):
     -------
     None
     Writes a ds9 region file named after the catalog check function
-    '''
+    """
     if isinstance(results, Table):
         temp_results = table_to_dict(results)
     results = temp_results if isinstance(results, Table) else results
     keys = list(results.keys())
-    #Open a file to write the ds9 region data
+    # Open a file to write the ds9 region data
     with open(filename + ".reg", "w") as f:
         f.write("# Region file format: DS9 version 4.1\n")
-        f.write("global color=green dashlist=8 3 width=1 font=\"helvetica 10 normal roman\" select=1 highlite=1 dash=0 fixed=0 edit=1 move=1 delete=1 include=1 source=1\n")
+        f.write(
+            'global color=green dashlist=8 3 width=1 font="helvetica 10 normal roman" select=1 highlite=1 dash=0 fixed=0 edit=1 move=1 delete=1 include=1 source=1\n'
+        )
         f.write("fk5\n")
         for k in keys:
-            c = results[k]['coords']
-            f.write(f"circle({c.ra.to(u.deg).value},{c.dec.to(u.deg).value},{radius}\") # text=\"{k}\"\n")
+            c = results[k]["coords"]
+            f.write(
+                f'circle({c.ra.to(u.deg).value},{c.dec.to(u.deg).value},{radius}") # text="{k}"\n'
+            )
     f.close()
 
 
@@ -259,8 +273,10 @@ def check_gaia(
             ),
             obstime=Time(r[0]["ref_epoch"], format="decimalyear"),
         )
-        results[r[i][designation]] = {'coords': gaia_source, 'separation':
-            gaia_source.apply_space_motion(t).separation(source).arcsec * u.arcsec
+        results[r[i][designation]] = {
+            "coords": gaia_source,
+            "separation": gaia_source.apply_space_motion(t).separation(source).arcsec
+            * u.arcsec,
         }
     return results
 
@@ -309,7 +325,10 @@ def check_pulsarscraper(
         dec = entry["dec"]["value"] * u.deg
         pulsar_coord = SkyCoord(ra, dec, frame="icrs")
         sep = pulsar_coord.separation(source).to(u.arcsec)
-        out[f"{k}[{data[k]['survey']['value']}]"] = {'coords': pulsar_coord, 'separation': sep}
+        out[f"{k}[{data[k]['survey']['value']}]"] = {
+            "coords": pulsar_coord,
+            "separation": sep,
+        }
     return out
 
 
@@ -406,8 +425,12 @@ def check_simbad(
                 pm_dec=r[i][pmdec_col] * u.mas / u.yr,
                 obstime=Time(2000, format="decimalyear"),
             )
-            results[r[i][ind]] = {'coords': simbad_source, 'separation':
-                simbad_source.apply_space_motion(t).separation(source).arcsec * u.arcsec
+            results[r[i][ind]] = {
+                "coords": simbad_source,
+                "separation": simbad_source.apply_space_motion(t)
+                .separation(source)
+                .arcsec
+                * u.arcsec,
             }
     return results
 
@@ -471,8 +494,12 @@ def check_atnf(
                 pm_dec=r.table[i]["PMDEC"] * u.mas / u.yr,
                 obstime=Time(r.table[i]["POSEPOCH"], format="mjd"),
             )
-            results[r.table[i]["JNAME"]] = {'coords': atnf_source, 'separation':
-                atnf_source.apply_space_motion(t).separation(source).arcsec * u.arcsec
+            results[r.table[i]["JNAME"]] = {
+                "coords": atnf_source,
+                "separation": atnf_source.apply_space_motion(t)
+                .separation(source)
+                .arcsec
+                * u.arcsec,
             }
     return results
 
@@ -545,7 +572,14 @@ def check_casda(
         return filtered_result
     else:
         return filtered_result[
-            "obs_id", "t_min", "start", "t_exptime", "Frequency", "obs_collection", "obs_coords", "separation"
+            "obs_id",
+            "t_min",
+            "start",
+            "t_exptime",
+            "Frequency",
+            "obs_collection",
+            "obs_coords",
+            "separation",
         ]
 
 
@@ -605,7 +639,7 @@ def check_vla(
     obs_coords = SkyCoord(ra=output["s_ra"] * u.degree, dec=output["s_dec"] * u.degree)
     output.add_column(
         Column(obs_coords, name="coords"),
-        Column(source.separation(obs_coords).to(u.arcmin), name="Separation")
+        Column(source.separation(obs_coords).to(u.arcmin), name="Separation"),
     )
     good = np.ones(len(output), dtype=bool)
     if checkfov:
@@ -721,7 +755,10 @@ def check_planets(
         for planet_name in solar_system_ephemeris.bodies:
             planet = get_body(planet_name, t, loc)
             if planet.separation(source) < radius:
-                results[planet_name] = {'coords': planet, 'separation': planet.separation(source).to(u.arcsec)}
+                results[planet_name] = {
+                    "coords": planet,
+                    "separation": planet.separation(source).to(u.arcsec),
+                }
 
     return results
 
@@ -751,7 +788,10 @@ def check_tgss(
         names = r["TGSSADR"]
         matchpos = SkyCoord(r["RAJ2000"], r["DEJ2000"])
         for i in range(len(r)):
-            out[names[i]] = {'coords': matchpos[i], 'separation': matchpos[i].separation(source).to(u.arcsec)}
+            out[names[i]] = {
+                "coords": matchpos[i],
+                "separation": matchpos[i].separation(source).to(u.arcsec),
+            }
     return out
 
 
@@ -780,7 +820,10 @@ def check_first(
         names = r["FIRST"]
         matchpos = SkyCoord(r["RAJ2000"], r["DEJ2000"], unit=("hour", "deg"))
         for i in range(len(r)):
-            out[f"{names[i]}"] = {'coords': matchpos[i], 'separation': matchpos[i].separation(source).to(u.arcsec)}
+            out[f"{names[i]}"] = {
+                "coords": matchpos[i],
+                "separation": matchpos[i].separation(source).to(u.arcsec),
+            }
             # out[f"{names[i]}"] = matchpos[i].separation(source).to(u.arcsec)
     return out
 
@@ -810,7 +853,10 @@ def check_nvss(
         names = r["NVSS"]
         matchpos = SkyCoord(r["RAJ2000"], r["DEJ2000"], unit=("hour", "deg"))
         for i in range(len(r)):
-            out[names[i]] = {'coords': matchpos[i], 'separation': matchpos[i].separation(source).to(u.arcsec)}
+            out[names[i]] = {
+                "coords": matchpos[i],
+                "separation": matchpos[i].separation(source).to(u.arcsec),
+            }
     return out
 
 
@@ -839,7 +885,10 @@ def check_milliquas(
         names = r["Name"]
         matchpos = SkyCoord(r["RAJ2000"], r["DEJ2000"], unit=("hour", "deg"))
         for i in range(len(r)):
-            out[names[i]] = {'coords': matchpos[i], 'separation': matchpos[i].separation(source).to(u.arcsec)}
+            out[names[i]] = {
+                "coords": matchpos[i],
+                "separation": matchpos[i].separation(source).to(u.arcsec),
+            }
     return out
 
 
@@ -870,7 +919,10 @@ def check_wiseagn(
         names = r["WISEA"]
         matchpos = SkyCoord(r["RAJ2000"], r["DEJ2000"], unit=("hour", "deg"))
         for i in range(len(r)):
-            out[names[i]] = {'coords': matchpos[i], 'separation': matchpos[i].separation(source).to(u.arcsec)}
+            out[names[i]] = {
+                "coords": matchpos[i],
+                "separation": matchpos[i].separation(source).to(u.arcsec),
+            }
     return out
 
 
@@ -901,7 +953,10 @@ def check_lqac(
         names = r["LQAC"]
         matchpos = SkyCoord(r["RAJ2000"], r["DEJ2000"], unit=("hour", "deg"))
         for i in range(len(r)):
-            out[names[i]] = {'coords': matchpos[i], 'separation': matchpos[i].separation(source).to(u.arcsec)}
+            out[names[i]] = {
+                "coords": matchpos[i],
+                "separation": matchpos[i].separation(source).to(u.arcsec),
+            }
     return out
 
 
@@ -930,7 +985,10 @@ def check_sdssqso(
         names = r["SDSS"]
         matchpos = SkyCoord(r["RAJ2000"], r["DEJ2000"], unit=("hour", "deg"))
         for i in range(len(r)):
-            out[names[i]] = {'coords': matchpos[i], 'separation': matchpos[i].separation(source).to(u.arcsec)}
+            out[names[i]] = {
+                "coords": matchpos[i],
+                "separation": matchpos[i].separation(source).to(u.arcsec),
+            }
     return out
 
 
@@ -959,6 +1017,8 @@ def check_vlass(
         names = r["CompName"]
         matchpos = SkyCoord(r["RAJ2000"], r["DEJ2000"], unit=("hour", "deg"))
         for i in range(len(r)):
-            out[names[i]] = {'coords': matchpos[i], 'separation': matchpos[i].separation(source).to(u.arcsec)}
+            out[names[i]] = {
+                "coords": matchpos[i],
+                "separation": matchpos[i].separation(source).to(u.arcsec),
+            }
     return out
-
